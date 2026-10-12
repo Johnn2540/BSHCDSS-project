@@ -24,6 +24,8 @@ router.get('/contact', provideCsrfToken, pub.showContact);
 router.post('/contact', contactLimiter, provideCsrfToken, pub.contactRules, pub.submitContact);
 
 router.get('/documents/:id/download', documents.download);
+router.get('/documents/:id/view', documents.view);
+router.get('/documents/:id/content', documents.content);
 
 router.use('/', tutorRequestRoutes);
 router.use('/', authRoutes);

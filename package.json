@@ -5,14 +5,15 @@
   "description": "Institutional website for BSHCDSS (Building Skills for Human Capacity Development in South Sudan), MoGEI",
   "main": "src/server.js",
   "engines": {
-    "node": ">=22.12.0 <25"
+    "node": ">=22.13.0 <25"
   },
   "scripts": {
     "dev": "concurrently -k -n server,css -c blue,green \"npm:dev:server\" \"npm:dev:css\"",
     "dev:server": "node --watch-path=src src/server.js",
     "dev:css": "tailwindcss -i src/styles/tailwind.css -o public/css/style.css --watch",
     "build:css": "tailwindcss -i src/styles/tailwind.css -o public/css/style.css --minify",
-    "build": "prisma generate && npm run build:css",
+    "build": "prisma generate && npm run build:css && npm run build:pdf",
+    "build:pdf": "node scripts/prepare-pdf-viewer.js",
     "vercel-build": "npm run build && node scripts/check-email.js --production && node scripts/migrate-production.js",
     "start": "node src/server.js",
     "db:generate": "prisma generate",
@@ -21,7 +22,8 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "documents:import": "node scripts/import-curriculum-documents.js",
-    "check:documents": "node --test scripts/document-library.test.js scripts/document-access.test.js",
+    "documents:pdf": "node scripts/migrate-document-pdfs.js",
+    "check:documents": "node --test scripts/document-library.test.js scripts/document-access.test.js scripts/document-delivery.test.js",
     "check:home": "node --test scripts/home.test.js",
     "check:email": "node --test scripts/email.test.js scripts/email-flows.test.js",
     "check:email:connection": "node scripts/check-email.js",
@@ -55,6 +57,7 @@
     "http-errors": "^2.0.1",
     "multer": "^2.4.0",
     "nodemailer": "^10.0.13",
+    "pdfjs-dist": "6.4.299",
     "pg": "^8.23.1"
   },
   "devDependencies": {

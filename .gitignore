@@ -8,6 +8,7 @@ node_modules/
 
 # Build output
 public/css/style.css
+public/vendor/pdfjs/
 
 # Logs
 *.log

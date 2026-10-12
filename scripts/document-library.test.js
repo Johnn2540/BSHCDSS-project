@@ -11,11 +11,11 @@ const page = Object.fromEntries(pageConfig.fields.map((field) => [field.name, fi
 
 const groups = [
   { category: 'Languages and literacy', documents: [
-    { id: 'english', title: 'English Language Education', description: 'Language acquisition in children.', category: 'Languages and literacy', fileName: 'english.doc', fileSize: 1538560 },
+    { id: 'english', title: 'English Language Education', description: 'Language acquisition in children.', category: 'Languages and literacy', fileName: 'english.pdf', fileSize: 1538560 },
   ] },
   { category: 'Science and mathematics', documents: [
-    { id: 'math', title: 'Mathematics Education', description: 'Numbers and patterns.', category: 'Science and mathematics', fileName: 'mathematics.doc', fileSize: 1619968 },
-    { id: 'science', title: 'Integrated Science Education', description: 'Living things.', category: 'Science and mathematics', fileName: 'science.docx', fileSize: 1000 },
+    { id: 'math', title: 'Mathematics Education', description: 'Numbers and patterns.', category: 'Science and mathematics', fileName: 'mathematics.pdf', fileSize: 1619968 },
+    { id: 'science', title: 'Integrated Science Education', description: 'Living things.', category: 'Science and mathematics', fileName: 'science.pdf', fileSize: 1000 },
   ] },
 ];
 
@@ -67,9 +67,11 @@ const render = Handlebars.compile(fs.readFileSync(path.join(__dirname, '..', 'sr
 test('the page renders downloads, metadata and category navigation with no scripting required', () => {
   const html = render({ page, library: buildDocumentLibrary(groups) });
   assert.match(html, /href="\/documents\/english\/download"/);
-  assert.match(html, /Word document/);
+  assert.match(html, /PDF document/);
+  assert.match(html, /href="\/documents\/english\/view"/);
+  assert.match(html, /View PDF/);
   assert.match(html, /1.5 MB/);
-  assert.match(html, /<h4[^>]*>English Language Education<\/h4>/);
+  assert.match(html, /<h4[^>]*><a[^>]*>English Language Education<\/a><\/h4>/);
   assert.match(html, /action="\/curriculum#document-library"/);
   assert.match(html, /href="#document-group-2"/);
   assert.doesNotMatch(html, /filePublicId|res\.cloudinary\.com/);

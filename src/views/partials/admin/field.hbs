@@ -43,7 +43,7 @@
         </div>
       {{/if}}
       <input type="file" id="f-{{name}}" name="{{name}}"
-             accept="{{#if (eq type "image")}}.jpg,.jpeg,.png,.webp{{else}}.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx{{/if}}"
+             accept="{{#if (eq type "image")}}.jpg,.jpeg,.png,.webp{{else}}.pdf{{/if}}"
              class="form-file" {{#if (and required (not currentUrl))}}required{{/if}}
              {{#if (get @root.errors name)}}aria-invalid="true" aria-describedby="f-{{name}}-error"{{/if}}>
 

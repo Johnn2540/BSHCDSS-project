@@ -105,6 +105,25 @@ test('admin uploads, validation and failed replacements preserve file ownership'
   assert.equal((await request('/admin/reports/report', { method: 'POST', body: new URLSearchParams({ title: 'No CSRF' }) })).status, 403);
 });
 
+test('document uploads reject Office files and disguised PDFs while keeping the current attachment', async () => {
+  const { request } = await login('admin');
+  const html = await (await request('/admin/reports/report/edit')).text();
+  assert.match(html, /accept="\.pdf"/);
+  for (const file of [
+    { name: 'report.doc', type: 'application/msword', bytes: 'Word document fixture' },
+    { name: 'report.pdf', type: 'application/pdf', bytes: '<html>This is not a PDF</html>' },
+  ]) {
+    const body = new FormData();
+    for (const [name, value] of Object.entries({ title: 'Rejected replacement', category: 'Training', portalSection: 'REPORTS', audience: 'TUTORS' })) body.set(name, value);
+    body.set('file', new Blob([file.bytes], { type: file.type }), file.name);
+    const response = await request('/admin/reports/report?_csrf=' + token(html), { method: 'POST', body });
+    assert.equal(response.status, 422);
+    assert.match(await response.text(), /PDF/);
+    assert.equal(state.documents.find(row => row.id === 'report').filePublicId, 'fixture-private:report');
+    assert.equal(state.events.includes('upload'), false);
+  }
+});
+
 test('tutor password changes use the tutor form, require current credentials and revoke old access', async () => {
   const { request } = await login();
   let form = await (await request('/tutor/password')).text(); assert.match(form, /action="\/tutor\/password"/); assert.doesNotMatch(form, /action="\/admin\/password"/);

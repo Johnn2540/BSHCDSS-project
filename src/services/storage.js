@@ -120,7 +120,8 @@ async function destroyFile(publicId, kind) {
 
 // Where to send a user who is allowed to download a document.
 // Returns { path } for a local file, or { url } for a short-lived Cloudinary download link.
-function documentDownload(publicId) {
+function documentDownload(publicId, { attachment = true } = {}) {
+  if (typeof publicId !== 'string' || !publicId) return null;
   if (publicId.startsWith(PRIVATE_PREFIX)) {
     const target = localPath(publicId, PRIVATE_PREFIX, PRIVATE_DIR);
     return target ? { path: target } : null;
@@ -129,7 +130,7 @@ function documentDownload(publicId) {
   return {
     url: cloudinary.utils.private_download_url(publicId, '', {
       ...DOCUMENT_OPTIONS,
-      attachment: true,
+      attachment,
       expires_at: Math.floor(Date.now() / 1000) + DOWNLOAD_LINK_TTL_SECONDS,
     }),
   };

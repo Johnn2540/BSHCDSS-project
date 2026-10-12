@@ -16,6 +16,8 @@ const helmetMiddleware = helmet({
       'script-src': ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`],
       'img-src': ["'self'", 'data:', 'https://res.cloudinary.com', 'https://img.youtube.com'],
       'media-src': ["'self'", 'https://res.cloudinary.com'],
+      'worker-src': ["'self'"],
+      'font-src': ["'self'", 'data:', 'blob:'],
       'frame-src': ['https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://player.vimeo.com'],
       'upgrade-insecure-requests': isProd ? [] : null,
     },

@@ -1,6 +1,6 @@
 // Source catalogue for the supplied Word documents. Import into the database with
 // npm run documents:import; titles, descriptions, categories and visibility are then
-// managed through Admin > Documents. Original filenames are preserved.
+// managed through Admin > Documents. Downloads use corresponding files in documents/pdf.
 module.exports = [
   {
     "id": "curriculum-agriculture-education",

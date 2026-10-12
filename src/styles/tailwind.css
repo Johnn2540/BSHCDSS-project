@@ -253,6 +253,15 @@
       text-sm font-semibold text-brand-blue hover:border-brand-blue hover:bg-brand-blue hover:text-white
       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue sm:shrink-0 sm:self-center;
   }
+  .document-actions {
+    @apply col-start-2 flex flex-wrap items-center gap-2 sm:max-w-56 sm:shrink-0 sm:self-center;
+  }
+  .document-view {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-brand-blue px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue;
+  }
+  .document-title-link {
+    @apply rounded hover:text-brand-blue hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue;
+  }
   .library-empty {
     @apply rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-6 py-10 text-center text-neutral-700;
   }

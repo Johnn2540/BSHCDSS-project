@@ -9,22 +9,20 @@ const { uploadFile, destroyFile, isCloudinaryConfigured } = require('../src/serv
 const content = require('../src/services/content');
 const catalogue = require('../src/data/curriculumDocuments');
 
-const sourceDir = path.join(__dirname, '..', 'documents', 'Collection of Curriculum Designs in Different Subject Areas');
+const sourceDir = path.join(__dirname, '..', 'documents', 'pdf');
 const dryRun = process.argv.includes('--dry-run') || process.env.npm_config_dry_run === 'true';
 
 async function main() {
   // Validate the whole collection before uploading anything.
   const files = await Promise.all(catalogue.map(async (entry) => {
     if (path.basename(entry.fileName) !== entry.fileName) throw new Error('Invalid source filename.');
-    const buffer = await fs.readFile(path.join(sourceDir, entry.fileName));
-    const docx = entry.fileName.endsWith('.docx');
-    const signature = buffer.subarray(0, docx ? 4 : 8).toString('hex');
-    if (signature !== (docx ? '504b0304' : 'd0cf11e0a1b11ae1')) {
-      throw new Error(`The source file is not a valid Word document: ${entry.fileName}`);
+    const pdfName = entry.fileName.replace(/\.docx?$/i, '.pdf');
+    const buffer = await fs.readFile(path.join(sourceDir, pdfName));
+    if (buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+      throw new Error(`The source file is not a valid PDF: ${pdfName}`);
     }
     return { entry, file: {
-      buffer, size: buffer.length, originalname: entry.fileName,
-      mimetype: docx ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/msword',
+      buffer, size: buffer.length, originalname: pdfName, mimetype: 'application/pdf',
     } };
   }));
 
@@ -36,7 +34,7 @@ async function main() {
   let skipped = 0;
   for (const { entry, file } of files) {
     const existing = await prisma.document.findFirst({
-      where: { OR: [{ id: entry.id }, { fileName: entry.fileName }] },
+      where: { OR: [{ id: entry.id }, { fileName: entry.fileName }, { fileName: file.originalname }] },
       select: { id: true },
     });
     if (existing) {

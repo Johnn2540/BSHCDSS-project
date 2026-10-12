@@ -33,17 +33,9 @@ const FILE_KINDS = {
   document: {
     maxBytes: DOCUMENT_MAX_MB * MB,
     maxMb: DOCUMENT_MAX_MB,
-    extensions: ['.pdf', '.doc', '.docx', '.ppt', '.pptx', '.xls', '.xlsx'],
-    mimeTypes: [
-      'application/pdf',
-      'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/vnd.ms-powerpoint',
-      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-      'application/vnd.ms-excel',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    ],
-    description: `PDF, Word, PowerPoint or Excel file up to ${DOCUMENT_MAX_MB} MB`,
+    extensions: ['.pdf'],
+    mimeTypes: ['application/pdf'],
+    description: `PDF file up to ${DOCUMENT_MAX_MB} MB`,
   },
 };
 
@@ -92,6 +84,9 @@ function upload(fields) {
           req.files[name] = [];
         } else if (fields.find((field) => field.name === name).kind === 'image' && files.some((file) => !validImageSignature(file.buffer))) {
           req.uploadErrors[name] = 'The selected file is not a valid JPG, PNG or WebP image. Please choose another portrait or image.';
+          req.files[name] = [];
+        } else if (fields.find((field) => field.name === name).kind === 'document' && files.some((file) => file.buffer.subarray(0, 5).toString('ascii') !== '%PDF-')) {
+          req.uploadErrors[name] = 'The selected file is not a valid PDF. Export your document as a PDF and try again.';
           req.files[name] = [];
         }
       }

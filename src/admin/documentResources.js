@@ -36,6 +36,6 @@ module.exports = sections.map((section) => ({
     { name: 'file', label: 'File', type: 'file', required: true, folder: 'documents', urlField: 'fileUrl', publicIdField: 'filePublicId',
       meta: { fileName: 'fileName', mimeType: 'mimeType', fileSize: 'fileSize' },
       downloadUrl: (doc) => `/documents/${doc.id}/download`,
-      help: `${FILE_KINDS.document.description}. Choosing a new file replaces the current one.` },
+      help: `${FILE_KINDS.document.description}. Export Word, PowerPoint or Excel documents as PDF before uploading. Choosing a new file replaces the current one.` },
   ],
 }));

@@ -8,7 +8,7 @@ Visitors can expand notices and use **Mark all as read**. The read timestamp is 
 
 Curriculum resources are managed through **Admin > Documents**.
 
-The supplied collection contains 13 subject curriculum designs and the Master Trainers Training of Trainers manual. Original Word files are kept in `documents/Collection of Curriculum Designs in Different Subject Areas/`, outside the web root.
+The supplied collection contains 13 subject curriculum designs and the Master Trainers Training of Trainers manual. Original Word files are kept in `documents/Collection of Curriculum Designs in Different Subject Areas/`, outside the web root. PDF exports are kept in `documents/pdf/` and imported into private storage.
 
 To validate or import the collection using the database and storage settings in `.env`:
 
@@ -18,6 +18,17 @@ npm run documents:import
 ```
 
 The import preserves existing documents and admin edits when run again. New records are published for public access; an administrator can change their audience or publication status. Files use authenticated Cloudinary storage when configured and private local storage in development.
+
+Each document opens in the app through **View PDF**, with selectable text, page navigation, zoom, and text search. **Download PDF** saves the file separately. The reader uses locally served PDF.js assets prepared by `npm run build:pdf` (also part of `npm run build`). Viewing, PDF content requests and downloads enforce the same publication and audience permissions; private responses are never cached by shared caches. Future document, report and plan uploads accept PDFs only, with file signature validation. Export Office documents as PDF before uploading.
+
+To regenerate the exports with installed Word, run `powershell -NoProfile -File scripts/convert-curriculum-pdfs.ps1`. Alternatively, use `powershell -NoProfile -File scripts/convert-document-pdfs.ps1 -LibreOfficePath "C:/Program Files/LibreOffice/program/soffice.com"`. Validate all exported pages and their searchable text with `node scripts/check-pdf-exports.mjs`. To replace existing Word attachments, run:
+
+```bash
+npm run documents:pdf -- --dry-run
+npm run documents:pdf
+```
+
+The replacement checks that current attachments still match their source files, uploads and verifies the complete PDF collection, then updates file metadata in one transaction. It preserves IDs, titles, descriptions, categories, portal sections and access rules. Original stored files are retained; prior attachment metadata is saved under `.artifacts/document-pdf-backup-*.json` for rollback. The migration can safely be rerun.
 
 Visitors can search and filter the collection at `/curriculum`. The trainer manual also appears on the In-Service Teacher Training and CPD pages. The tutor dashboard includes all published public and tutor resources.
 

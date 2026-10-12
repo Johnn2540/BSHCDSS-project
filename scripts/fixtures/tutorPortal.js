@@ -155,6 +155,9 @@ function createPortalFixture() {
   app.use('/tutor', require('../../src/routes/tutor'));
   app.use('/admin', require('../../src/routes/admin'));
   app.get('/documents/:id/download', require('../../src/controllers/documentsController').download);
+  app.get('/documents/:id/view', require('../../src/controllers/documentsController').view);
+  app.get('/documents/:id/content', require('../../src/controllers/documentsController').content);
+  app.get('/curriculum', require('../../src/controllers/publicController').curriculum);
   app.use((req, res) => res.status(404).send('Not found'));
   app.use(require('../../src/middleware/errorHandlers').errorHandler);
   return app;

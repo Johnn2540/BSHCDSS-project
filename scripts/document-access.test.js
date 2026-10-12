@@ -10,7 +10,7 @@ require.cache[dbPath] = { id: dbPath, filename: dbPath, loaded: true, exports: {
 require.cache[storagePath] = { id: storagePath, filename: storagePath, loaded: true, exports: {
   documentDownload: () => ({ path: 'private/document.doc' }),
 } };
-const { download } = require('../src/controllers/documentsController');
+const { download, view, content } = require('../src/controllers/documentsController');
 
 function request(role) {
   return { params: { id: 'test-document' }, user: role ? { role, status: 'ACTIVE' } : undefined,
@@ -18,7 +18,9 @@ function request(role) {
 }
 function response() {
   return { headers: {}, set(name, value) { this.headers[name] = value; },
-    download(path, name) { this.sent = { path, name }; }, redirect(url) { this.redirected = url; } };
+    download(path, name) { this.sent = { path, name }; }, redirect(url) { this.redirected = url; },
+    render(template, data) { this.rendered = { template, data }; }, type(value) { this.headers['Content-Type'] = value; },
+    sendFile(path, options) { this.sent = { path, options }; } };
 }
 function document(audience, isPublished) {
   currentDocument = { id: 'test-document', filePublicId: 'private:documents/test.doc',
@@ -63,4 +65,39 @@ test('admins retain access to unpublished resources; unknown documents return 40
   assert.ok(res.sent);
   currentDocument = null;
   await assert.rejects(download(request('ADMIN'), response()), { status: 404 });
+});
+
+for (const [name, handler] of Object.entries({ view, content })) {
+  test(`${name} enforces tutor login, publication and administrator access`, async () => {
+    document('TUTORS', true);
+    Object.assign(currentDocument, { fileName: 'guide.pdf', mimeType: 'application/pdf', title: 'Tutor guide', portalSection: 'REPORTS' });
+    const req = request(); req.originalUrl = `/documents/test-document/${name}`;
+    const anonymous = response();
+    await handler(req, anonymous);
+    assert.equal(anonymous.redirected, '/login');
+    assert.equal(req.session.returnTo, req.originalUrl);
+    currentDocument.isPublished = false;
+    await assert.rejects(handler(request('TUTOR'), response()), { status: 404 });
+    await assert.rejects(handler(request(), response()), { status: 404 });
+    const admin = response();
+    await handler(request('ADMIN'), admin);
+    assert.equal(admin.headers['Cache-Control'], 'private, no-store');
+    assert.ok(admin.sent || admin.rendered);
+    currentDocument = null;
+    await assert.rejects(handler(request('ADMIN'), response()), { status: 404 });
+  });
+  test(`${name} rejects non-PDF files without rendering or embedding them`, async () => {
+    document('PUBLIC', true);
+    await assert.rejects(handler(request(), response()), { status: 415 });
+  });
+}
+
+test('the public PDF reader uses protected same-origin content and correct library navigation', async () => {
+  document('PUBLIC', true);
+  Object.assign(currentDocument, { fileName: 'guide.pdf', mimeType: 'application/pdf', title: 'Tutor guide' });
+  const res = response(); await view(request(), res);
+  assert.equal(res.rendered.template, 'public/document');
+  assert.equal(res.rendered.data.layout, 'document');
+  assert.equal(res.rendered.data.backUrl, '/curriculum#document-library');
+  assert.equal(res.headers['Cache-Control'], 'private, no-store');
 });

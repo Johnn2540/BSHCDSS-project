@@ -1,0 +1,49 @@
+<main class="pdf-reader" data-pdf-reader data-pdf-url="/documents/{{document.id}}/content" data-pdf-assets="/vendor/pdfjs/{{pdfjsVersion}}">
+  <header class="pdf-header">
+    <div class="pdf-heading">
+      <a href="{{backUrl}}" class="pdf-back">{{> icon name="arrow" class="h-4 w-4 rotate-180"}} {{backLabel}}</a>
+      <h1>{{document.title}}</h1>
+      <p>{{document.category}} <span aria-hidden="true">&middot;</span> PDF{{#if document.fileSize}} <span aria-hidden="true">&middot;</span> {{formatBytes document.fileSize}}{{/if}}</p>
+    </div>
+    <a href="/documents/{{document.id}}/download" class="btn btn-primary pdf-download" rel="nofollow">{{> icon name="download" class="h-4 w-4"}} Download PDF</a>
+  </header>
+
+  <div class="pdf-toolbar" role="toolbar" aria-label="PDF controls">
+    <div class="pdf-control-group">
+      <button type="button" data-pdf-prev class="pdf-control" aria-label="Previous page" disabled>{{> icon name="arrow" class="h-4 w-4 rotate-180"}}</button>
+      <label for="pdf-page" class="sr-only">Page number</label>
+      <input id="pdf-page" data-pdf-page type="number" min="1" value="1" class="pdf-page-input" disabled>
+      <span class="pdf-page-total">of <span data-pdf-total>&mdash;</span></span>
+      <button type="button" data-pdf-next class="pdf-control" aria-label="Next page" disabled>{{> icon name="arrow" class="h-4 w-4"}}</button>
+    </div>
+    <div class="pdf-control-group">
+      <button type="button" data-pdf-zoom-out class="pdf-control" aria-label="Zoom out" disabled><span aria-hidden="true">&minus;</span></button>
+      <label for="pdf-zoom" class="sr-only">Zoom level</label>
+      <select id="pdf-zoom" data-pdf-zoom class="pdf-zoom-select" disabled>
+        <option value="page-width">Fit width</option><option value="page-fit">Fit page</option>
+        <option value="0.75">75%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option>
+      </select>
+      <button type="button" data-pdf-zoom-in class="pdf-control" aria-label="Zoom in" disabled><span aria-hidden="true">+</span></button>
+    </div>
+    <form class="pdf-search" data-pdf-search role="search" aria-label="Search within this PDF">
+      <label for="pdf-search" class="sr-only">Find in document</label>
+      <input id="pdf-search" data-pdf-query type="search" placeholder="Find in document" maxlength="150" disabled>
+      <button type="submit" class="pdf-control" aria-label="Find next match" disabled>{{> icon name="search" class="h-4 w-4"}}</button>
+      <button type="button" data-pdf-find-prev class="pdf-control" aria-label="Find previous match" disabled>{{> icon name="arrow" class="h-4 w-4 rotate-180"}}</button>
+      <span data-pdf-matches class="pdf-match-count" role="status"></span>
+    </form>
+  </div>
+
+  <div class="pdf-stage">
+    <p class="pdf-status" data-pdf-status role="status">Loading document&hellip;</p>
+    <div class="pdf-error" data-pdf-error hidden role="alert">
+      <h2>We couldn&rsquo;t open this PDF</h2>
+      <p>Please reload this page or download the PDF to read it on your device.</p>
+      <a href="/documents/{{document.id}}/download" class="btn btn-primary">Download PDF</a>
+    </div>
+    <div id="pdf-container" class="pdf-container" tabindex="0" aria-label="{{document.title}} PDF pages" aria-busy="true">
+      <div class="pdfViewer" id="pdf-pages"></div>
+    </div>
+    <noscript><div class="pdf-noscript">To read here, enable JavaScript. You can also <a href="/documents/{{document.id}}/download">download the PDF</a>.</div></noscript>
+  </div>
+</main>

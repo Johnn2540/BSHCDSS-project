@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0F47AF">
+  <title>{{title}} | {{site.shortName}}</title>
+  {{> head-icons}}
+  <link rel="stylesheet" href="/css/style.css?v={{assetVersion "/css/style.css"}}">
+  <link rel="stylesheet" href="/vendor/pdfjs/{{pdfjsVersion}}/pdf_viewer.css">
+  <link rel="stylesheet" href="/css/document-viewer.css?v={{assetVersion "/css/document-viewer.css"}}">
+  <script type="module" src="/js/document-viewer.mjs?v={{assetVersion "/js/document-viewer.mjs"}}"></script>
+</head>
+<body class="pdf-reader-body">
+  <a href="#pdf-container" class="portal-skip">Skip to document</a>
+  {{{body}}}
+</body>
+</html>

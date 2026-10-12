@@ -43,15 +43,25 @@ const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 
 async function main() {
   await fs.mkdir(artifactDir, { recursive: true });
-  server = app.listen(0, '127.0.0.1');
-  await new Promise((resolve) => server.once('listening', resolve));
-  const base = 'http://127.0.0.1:' + server.address().port;
+  const remote = process.argv.find(argument => argument.startsWith('--url='));
+  let base;
+  if (remote) {
+    const url = new URL(remote.slice(6));
+    assert.equal(url.protocol, 'https:');
+    assert.equal(url.username + url.password + url.search + url.hash, '');
+    base = url.origin;
+  } else {
+    server = app.listen(0, '127.0.0.1');
+    await new Promise((resolve) => server.once('listening', resolve));
+    base = 'http://127.0.0.1:' + server.address().port;
+  }
 
   for (const entry of process.argv.includes('--skip-downloads') ? [] : catalogue) {
     const response = await fetch(base + '/documents/' + entry.id + '/download');
     assert.equal(response.status, 200, 'Download failed: ' + entry.title);
     const downloaded = Buffer.from(await response.arrayBuffer());
-    const original = await fs.readFile(path.join(__dirname, '..', 'documents', 'Collection of Curriculum Designs in Different Subject Areas', entry.fileName));
+    assert.equal(response.headers.get('content-type').split(';')[0], 'application/pdf');
+    const original = await fs.readFile(path.join(__dirname, '..', 'documents', 'pdf', entry.fileName.replace(/\.docx?$/i, '.pdf')));
     assert.equal(hash(downloaded), hash(original), 'File differs from the original: ' + entry.title);
     console.log('Verified download: ' + entry.title);
   }
@@ -86,6 +96,8 @@ async function main() {
   await new Promise((resolve, reject) => { ws.addEventListener('open', resolve, { once: true }); ws.addEventListener('error', reject, { once: true }); });
   ws.addEventListener('message', (event) => {
     const result = JSON.parse(event.data);
+    if (result.method === 'Runtime.exceptionThrown') console.error('Browser exception:', result.params.exceptionDetails.exception?.description || result.params.exceptionDetails.text);
+    if (result.method === 'Runtime.consoleAPICalled' && result.params.type === 'error') console.error('Browser error:', result.params.args.map(arg => arg.description || arg.value).join(' '));
     const command = pending.get(result.id);
     if (!command) return;
     clearTimeout(command.timeout);
@@ -143,6 +155,33 @@ async function main() {
   await navigate(base + '/curriculum?q=mathematics');
   assert.equal(await evaluate('document.querySelectorAll(".document-row").length'), 1);
   await send('Emulation.setScriptExecutionDisabled', { value: false });
+  for (const viewport of [{ width: 1440, height: 1000, mobile: false }, { width: 390, height: 844, mobile: true }, { width: 320, height: 760, mobile: true }]) {
+    await send('Emulation.setDeviceMetricsOverride', { ...viewport, deviceScaleFactor: 1 });
+    await navigate(base + '/documents/curriculum-agriculture-education/view');
+    await until(async () => await evaluate('document.querySelector("#pdf-pages canvas") && document.querySelector("[data-pdf-status]").hidden'), 'PDF first page render', 60000);
+    assert.equal(await evaluate('document.querySelector("[data-pdf-error]").hidden'), true);
+    assert.ok(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), 'Reader overflow at ' + viewport.width);
+    assert.ok(await evaluate('Number(document.querySelector("[data-pdf-total]").textContent) > 1'));
+    await evaluate('document.querySelector("[data-pdf-next]").click()');
+    await until(async () => await evaluate('document.querySelector("[data-pdf-page]").value === "2"'), 'next page');
+    await evaluate('document.querySelector("[data-pdf-prev]").click()');
+    assert.equal(await evaluate('document.querySelector("[data-pdf-page]").value'), '1');
+    await evaluate('document.querySelector("[data-pdf-zoom-in]").click()');
+    assert.ok(await evaluate('document.querySelector("[data-pdf-zoom]").value !== "page-width"'));
+    await evaluate('document.querySelector("[data-pdf-query]").value = "education"; document.querySelector("[data-pdf-search]").requestSubmit()');
+    await until(async () => await evaluate('/\\d+\\/\\d+/.test(document.querySelector("[data-pdf-matches]").textContent)'), 'PDF text search', 60000);
+    const screenshot = await send('Page.captureScreenshot', { format: 'png' });
+    await fs.writeFile(path.join(artifactDir, 'pdf-reader-' + viewport.width + '.png'), Buffer.from(screenshot.data, 'base64'));
+    console.log('Verified PDF rendering, paging, zoom and search at ' + viewport.width + 'px.');
+  }
+  if (await evaluate('Number(document.querySelector("[data-pdf-total]").textContent) >= 12')) {
+    await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+    await evaluate('document.querySelector("[data-pdf-query]").value = ""; document.querySelector("[data-pdf-query]").dispatchEvent(new Event("input")); document.querySelector("[data-pdf-zoom]").value = "page-fit"; document.querySelector("[data-pdf-zoom]").dispatchEvent(new Event("change")); document.querySelector("[data-pdf-page]").value = 12; document.querySelector("[data-pdf-page]").dispatchEvent(new Event("change"));');
+    await until(async () => await evaluate('Boolean(document.querySelector(".page[data-page-number=\\"12\\"] canvas"))'), 'curriculum table page');
+    await delay(300);
+    const screenshot = await send('Page.captureScreenshot', { format: 'png' });
+    await fs.writeFile(path.join(artifactDir, 'pdf-reader-table-desktop.png'), Buffer.from(screenshot.data, 'base64'));
+  }
   console.log('Verified search, subject filtering, empty results, reset and no-JavaScript support.');
   console.log('Browser and download verification complete. Screenshots are in .artifacts/.');
 }
@@ -158,4 +197,3 @@ main().catch((error) => {
   await prisma.$disconnect();
   await pool.end();
 });
-
