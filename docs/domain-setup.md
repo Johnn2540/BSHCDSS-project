@@ -17,20 +17,13 @@ On 6 October 2026, delegated tutor administration was released as [deployment dp
 
 Verified: public pages, canonical URLs, sitemap, robots sitemap URL, permanent www redirect, HTTP-to-HTTPS redirect, tutor login, all five tutor pages, search, 14 document links and protected downloads. Browser checks also verified contact email decoding, menus, form controls, native video, reduced motion and script fallbacks. The verification session was logged out; no account passwords or resource records were changed.
 
-Public registration identifies Spaceship, Inc. as the registrar, with these delegated nameservers at the last check:
+On 13 November 2026, the domain owner confirmed that `kubshcdss.com` was purchased through Nescom Kenya. An earlier note incorrectly identified Spaceship as the registrar and listed historical nameserver values; do not rely on those values. Manage the domain through the [Nescom client portal](https://cloud.nescom.co.ke/). Do not substitute Nescom hosting nameservers: the application is hosted on Vercel and uses Cloudflare for DNS. If the Nescom portal does not expose nameserver settings, contact Nescom support to update the delegation. No Cloudflare or Nescom account credentials are configured in this workspace.
 
-```text
-nile.ns.cloudflare.com
-osmar.ns.cloudflare.com
-```
-
-Google and Cloudflare public resolvers now both resolve the domain successfully. However, their NS responses and direct Cloudflare nameserver responses list `nile.ns.cloudflare.com` and `cruz.ns.cloudflare.com`, while registry data lists the pair above. Confirmation of the assigned pair from the user's Cloudflare Overview page is still pending. Do not infer that either second nameserver should be replaced without that confirmation. The user should confirm that the registrar lists Cloudflare's exact assigned pair and that the zone status is Active.
-
-Registrar ownership and DNS hosting can be separate services. Nameserver changes belong at the company where the domain was purchased; website DNS records belong in the active Cloudflare zone. No Cloudflare account credentials are configured in this workspace.
+On 14 November 2026, Cloudflare's Overview page assigned `ignacio.ns.cloudflare.com` and `maeve.ns.cloudflare.com` to this zone and showed **Waiting for your registrar to propagate your new nameservers**. It listed `nile.ns.cloudflare.com` and `osmar.ns.cloudflare.com` as the old nameservers to remove at Nescom. Replace the old pair with exactly the assigned pair, with no additional nameservers; disable DNSSEC at Nescom first if it is enabled. A Cloudflare DNS page snapshot showed zero records, so add and verify the Vercel website records below before relying on the zone. Then wait for Cloudflare to show **Active**.
 
 ## Required DNS records
 
-These are the exact recommended records returned by Vercel for this project on 5 October 2026. Recheck Vercel's domain settings before applying them if this guide is used later.
+These are the exact recommended records returned by Vercel for this project on 5 October 2026. Recheck Vercel's domain settings before applying them because its dashboard shows the current values for this project. Add them to Cloudflare before completing the nameserver cutover.
 
 | Type | Name | Value |
 | --- | --- | --- |
