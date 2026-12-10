@@ -2,7 +2,7 @@
   "name": "bshcdss-website",
   "version": "0.1.0",
   "private": true,
-  "description": "Institutional website for BSHCDSS (Building Skills for Human Capacity Development in South Sudan), MoGEI",
+  "description": "Institutional website for BSHCDSS (Building Skills for Human Capital Development in South Sudan), MoGEI",
   "main": "src/server.js",
   "engines": {
     "node": ">=22.13.0 <25"

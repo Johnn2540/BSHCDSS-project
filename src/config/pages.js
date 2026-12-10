@@ -36,7 +36,7 @@ const pageConfigs = [
         label: 'Full project name',
         type: 'text',
         required: true,
-        default: 'Building Skills for Human Capacity Development in South Sudan',
+        default: 'Building Skills for Human Capital Development in South Sudan',
       },
       { name: 'ministry', label: 'Ministry', type: 'text', required: true, default: 'Ministry of General Education and Instruction' },
       { name: 'country', label: 'Country', type: 'text', required: true, default: 'Republic of South Sudan' },
@@ -95,7 +95,7 @@ const pageConfigs = [
     description: 'The banner, introduction and call-out boxes on the home page. Activity cards come from the Activities section.',
     fields: [
       { name: 'eyebrow', label: 'Banner label', type: 'text', default: 'A project of the Ministry of General Education and Instruction' },
-      { name: 'title', label: 'Banner heading', type: 'text', required: true, default: 'Building Skills for Human Capacity Development in South Sudan' },
+      { name: 'title', label: 'Banner heading', type: 'text', required: true, default: 'Building Skills for Human Capital Development in South Sudan' },
       {
         name: 'summary',
         label: 'Banner text',

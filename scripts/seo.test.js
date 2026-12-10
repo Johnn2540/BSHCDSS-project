@@ -10,7 +10,7 @@ const { createFixture, prisma, state, reset, announcement, content } = require('
 const seoController = require('../src/controllers/seoController');
 const config = require('../src/config/pages');
 const site = {
-  shortName: 'BSHCDSS', fullName: 'Building Skills for Human Capacity Development in South Sudan',
+  shortName: 'BSHCDSS', fullName: 'Building Skills for Human Capital Development in South Sudan',
   tagline: 'Teacher education in South Sudan.', ministry: 'Ministry of General Education and Instruction',
   country: 'Republic of South Sudan', logoUrl: '/images/logo.svg',
   brand: { ogImage: '/images/brand/og-image.jpg', emblem: { png256: '/images/brand/logo-emblem-256.png' } },

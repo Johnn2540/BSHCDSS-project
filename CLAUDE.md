@@ -4,7 +4,7 @@ Guidance for Claude Code when working in this repository.
 
 ## Project
 
-Institutional website for **BSHCDSS** (Building Skills for Human Capacity Development in South Sudan), a project under the **Ministry of General Education and Instruction (MoGEI)**, Republic of South Sudan.
+Institutional website for **BSHCDSS** (Building Skills for Human Capital Development in South Sudan), a project under the **Ministry of General Education and Instruction (MoGEI)**, Republic of South Sudan.
 
 The look is modelled on an official ministry website: formal, clean, trustworthy. The logo is in the project folder; use it in the header, footer and favicon.
 
@@ -46,7 +46,7 @@ Blue and green carry the design. Red and yellow are used sparingly (thin rules, 
 
 ## Project facts (source: project Terms of Reference)
 
-- Site brand stays "Building Skills for Human **Capacity** Development in South Sudan" (BSHCDSS), as on the logo (client decision). The World Bank project's official name is "Building Skills for Human **Capital** Development in South Sudan" (BSHCD, **P178654**, approved 15 May 2023, five years); use the official name only when describing the World Bank project itself.
+- Site brand is "Building Skills for Human **Capital** Development in South Sudan" (BSHCDSS), matching the World Bank project's official name (client decision, Dec 2026; never "Capacity"). The World Bank project is BSHCD, **P178654**, approved 15 May 2023, five years.
 - BSHCDSS = technical assistance for Component 1 (Teaching Skills to Strengthen Education Delivery): a comprehensive teacher training package for pre-service and in-service training; 24 months; 10 NTTIs; reports to the Project Director, PIU, MoGEI.
 - Only publish figures with their source (2021 Education Census Report via the ToR). Don't invent statistics or claims; the "94% can't read by age 10" figure has no source in the ToR and is deliberately not used.
 - Admin "lines" fields written as `label | value` (home statistics, About facts and components) are parsed by the `pairs` helper.
