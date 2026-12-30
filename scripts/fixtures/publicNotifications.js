@@ -48,6 +48,7 @@ const prisma = {
       return rows.slice(query.skip || 0, (query.skip || 0) + (query.take || rows.length))
         .map((row) => query.select ? Object.fromEntries(Object.keys(query.select).map((key) => [key, row[key]])) : { ...row });
     },
+    findFirst: async ({ where }) => state.announcements.find((row) => matches(row, where)) || null,
     count: async ({ where }) => {
       if (state.failCounts) throw new Error('Fixture notification count unavailable');
       return state.announcements.filter((row) => matches(row, where)).length;
@@ -76,6 +77,7 @@ function createFixture() {
   app.get('/', publicController.home);
   app.get('/about', publicController.about);
   app.get('/announcements', notifications.page);
+  app.get('/announcements/:slug', notifications.notice);
   app.use(require('../../src/middleware/errorHandlers').errorHandler);
   return app;
 }

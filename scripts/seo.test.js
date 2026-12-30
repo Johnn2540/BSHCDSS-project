@@ -7,6 +7,7 @@ const Handlebars = require('handlebars').create();
 const { siteOrigin, indexingEnabled, buildPageSeo, latestDate, sitemapXml } = require('../src/services/seo');
 const { indexingRules, canonicalPaths } = require('../src/middleware/seo');
 const { createFixture, prisma, state, reset, announcement, content } = require('./fixtures/publicNotifications');
+const { teamData, videoData, isoDuration } = require('../src/services/structuredData');
 const seoController = require('../src/controllers/seoController');
 const config = require('../src/config/pages');
 const site = {
@@ -17,6 +18,7 @@ const site = {
   contact: { email: 'project@example.test', phone: '+211 900 000000', locality: 'Juba', countryCode: 'SS', address: ['Ministry of General Education and Instruction', 'Juba, Republic of South Sudan'] },
 };
 const origin = 'https://example.test';
+const noticeId = index => 'cm' + String(index).padStart(23, '0');
 for (const [name, helper] of Object.entries(require('../src/helpers/handlebars'))) Handlebars.registerHelper(name, helper);
 const head = Handlebars.compile(fs.readFileSync(path.join(__dirname, '../src/views/partials/seo-head.hbs'), 'utf8'));
 
@@ -192,6 +194,90 @@ test('the actual announcements page renders page-two metadata and 404s out-of-ra
   }
 });
 
+test('each public notice has one canonical page; drafts, tutor-only, scheduled and unknown notices are 404s', async () => {
+  const previous = { NODE_ENV: process.env.NODE_ENV, VERCEL_ENV: process.env.VERCEL_ENV, APP_URL: process.env.APP_URL };
+  process.env.NODE_ENV = 'production'; delete process.env.VERCEL_ENV; process.env.APP_URL = origin;
+  reset();
+  state.announcements = [
+    announcement(noticeId(1), { title: 'Workshop dates: Juba', body: 'First paragraph.\n\n</script><script>alert(1)</script>' }),
+    announcement(noticeId(2), { audience: 'TUTORS' }), announcement(noticeId(3), { isPublished: false }),
+    announcement(noticeId(4), { publishedAt: new Date(Date.now() + 86400000) }),
+  ];
+  content.clearCache();
+  const server = createFixture().listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const path = '/announcements/workshop-dates-juba-' + noticeId(1);
+  try {
+    const response = await fetch(base + path);
+    assert.equal(response.status, 200); assert.equal(response.headers.get('x-robots-tag'), null);
+    const html = await response.text();
+    assert(html.includes('rel="canonical" href="' + origin + path + '"'));
+    assert.match(html, /property="og:type" content="article"/);
+    assert.doesNotMatch(html, /<script>alert/);
+    assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1);
+    const graph = JSON.parse(/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/s.exec(html)[1])['@graph'];
+    const article = graph.find(node => node['@type'] === 'NewsArticle');
+    assert.equal(article.headline, 'Workshop dates: Juba');
+    assert.equal(article.datePublished, state.announcements[0].publishedAt.toISOString());
+    assert(graph.some(node => node['@type'] === 'Organization' && node['@id'] === article.publisher['@id']));
+    assert.equal(graph.find(node => node['@type'] === 'BreadcrumbList').itemListElement.length, 3);
+    for (const old of ['/announcements/an-older-title-' + noticeId(1), '/announcements/' + noticeId(1)]) {
+      const redirect = await fetch(base + old, { redirect: 'manual' });
+      assert.equal(redirect.status, 301); assert.equal(redirect.headers.get('location'), path);
+    }
+    for (const missing of [2, 3, 4, 5].map(index => 'x-' + noticeId(index)).concat('short', '%3Cscript%3E')) {
+      assert.equal((await fetch(base + '/announcements/' + missing, { redirect: 'manual' })).status, 404, missing);
+    }
+    for (const route of ['/', '/announcements']) {
+      assert((await (await fetch(base + route)).text()).includes('href="' + path + '"'), route + ' links to the notice');
+    }
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    for (const [name, value] of Object.entries(previous)) value === undefined ? delete process.env[name] : process.env[name] = value;
+    reset(); content.clearCache();
+  }
+});
+
+test('About answers match the FAQ structured data, and incomplete questions are refused', async () => {
+  reset(); content.clearCache();
+  const previousEnv = process.env.NODE_ENV; process.env.NODE_ENV = 'production';
+  const server = createFixture().listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  try {
+    const html = await (await fetch('http://127.0.0.1:' + server.address().port + '/about')).text();
+    const graph = JSON.parse(/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/s.exec(html)[1])['@graph'];
+    const page = graph.find(node => [].concat(node['@type']).includes('FAQPage'));
+    assert.deepEqual(page['@type'], ['AboutPage', 'FAQPage']);
+    const field = config.find(entry => entry.slug === 'about').fields.find(entry => entry.name === 'faqs');
+    assert.equal(page.mainEntity.length, field.default.length);
+    for (const question of page.mainEntity) {
+      assert(html.includes(question.name)); assert(html.includes(question.acceptedAnswer.text));
+    }
+    assert.equal(field.validate(field.default.join('\n')), true);
+    assert.throws(() => field.validate('Question without an answer'));
+    assert.throws(() => field.validate('Question? | '));
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    if (previousEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previousEnv;
+  }
+});
+
+test('project, team and video structured data state only published facts', () => {
+  const home = buildPageSeo({ site: { ...site, role: 'Technical assistance.', programme: { number: 'P178654', url: 'https://projects.worldbank.org/x', funder: 'World Bank' } }, origin, path: '/' });
+  const organization = JSON.parse(home.structuredData)['@graph'][0];
+  assert.equal(organization.memberOf.identifier, 'P178654'); assert.equal(organization.memberOf.funder.name, 'World Bank');
+  assert.equal(organization.disambiguatingDescription, 'Technical assistance.');
+  const team = buildPageSeo({ site, origin, path: '/team', structured: teamData([{ name: 'A Person', title: 'Specialist', institution: 'KU', email: 'private@example.test', phone: '+254700000000' }]) });
+  const person = JSON.parse(team.structuredData)['@graph'][0].mainEntity.itemListElement[0].item;
+  assert.deepEqual(person, { '@type': 'Person', name: 'A Person', jobTitle: 'Specialist', affiliation: { '@type': 'Organization', name: 'KU' } });
+  const video = { title: 'Training', createdAt: '2026-10-01', duration: 95, thumbnailUrl: 'https://img.example/x.jpg', isNative: true, videoUrl: 'https://cdn.example/x.mp4' };
+  const gallery = buildPageSeo({ site, origin, path: '/gallery', structured: videoData([video, { ...video, thumbnailUrl: null }]) });
+  const nodes = JSON.parse(gallery.structuredData)['@graph'].filter(node => node['@type'] === 'VideoObject');
+  assert.equal(nodes.length, 1); assert.equal(nodes[0].duration, 'PT1M35S'); assert.equal(nodes[0].contentUrl, video.videoUrl);
+  assert.equal(isoDuration(3600), 'PT1H'); assert.equal(isoDuration(null), null);
+});
+
 test('sitemap generation includes published content updates and valid notice pagination only', async () => {
   const past = new Date('2026-10-01T00:00:00Z');
   const recent = new Date('2026-10-05T12:00:00Z');
@@ -206,17 +292,20 @@ test('sitemap generation includes published content updates and valid notice pag
   prisma.teamMember = { aggregate: async query => { assert.deepEqual(query.where, { isPublished: true }); return { _max: { updatedAt: newer } }; } };
   prisma.document = { findMany: async query => { assert.deepEqual(query.where, { isPublished: true, audience: 'PUBLIC', portalSection: 'DOCUMENTS' }); return [{ id: 'document', updatedAt: recent }]; } };
   prisma.video.findMany = async query => { assert.deepEqual(query.select, { activityId: true, updatedAt: true }); return []; };
-  prisma.announcement.aggregate = async query => {
+  const findNotices = prisma.announcement.findMany;
+  prisma.announcement.findMany = async query => {
     assert.equal(query.where.audience, 'PUBLIC'); assert.equal(query.where.isPublished, true);
     assert(query.where.publishedAt.lte instanceof Date && query.where.updatedAt.lte instanceof Date);
-    return { _max: { updatedAt: recent, publishedAt: past }, _count: { _all: 25 } };
+    return Array.from({ length: 25 }, (_, index) => ({ id: noticeId(index), title: 'Workshop dates', publishedAt: past, updatedAt: recent }));
   };
   content.clearCache();
   const entries = await content.getSitemapEntries();
+  prisma.announcement.findMany = findNotices;
   assert.equal(entries.find(entry => entry.loc === '/team').lastmod, newer.toISOString());
   assert.equal(entries.find(entry => entry.loc === '/gallery/photos').lastmod, recent.toISOString());
   assert.equal(entries.find(entry => entry.loc === '/gallery').lastmod, recent.toISOString());
   assert.equal(entries.find(entry => entry.loc === '/curriculum').lastmod, recent.toISOString());
   assert(entries.some(entry => entry.loc === '/announcements?page=2'));
+  assert.equal(entries.find(entry => entry.loc === '/announcements/workshop-dates-' + noticeId(3)).lastmod, recent.toISOString());
   assert(!entries.some(entry => entry.loc.includes('page=3') || /admin|tutor|documents\//.test(entry.loc)));
 });

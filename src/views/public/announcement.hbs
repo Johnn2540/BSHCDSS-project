@@ -1,0 +1,19 @@
+<article>
+  <header class="border-b-4 border-brand-green bg-brand-blue-dark text-white">
+    <div class="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
+      <nav aria-label="Breadcrumb">
+        <ol class="flex flex-wrap items-center gap-2 text-sm text-white/85">
+          <li><a href="/" class="underline underline-offset-2 hover:text-white">Home</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href="/announcements" class="underline underline-offset-2 hover:text-white">{{page.title}}</a></li>
+        </ol>
+      </nav>
+      <h1 class="mt-6 text-3xl font-bold tracking-tight [overflow-wrap:anywhere] sm:text-4xl">{{notice.title}}</h1>
+      <p class="mt-4 flex items-center gap-2 text-sm font-medium text-white/85">{{> icon name="megaphone" class="h-4 w-4"}}<time datetime="{{dateInput notice.publishedAt}}">{{formatDate notice.publishedAt}}</time></p>
+    </div>
+  </header>
+  <div class="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
+    <div class="text-neutral-800 [overflow-wrap:anywhere]">{{> prose text=notice.body}}</div>
+    <p class="mt-10"><a href="/announcements" class="btn btn-primary">All announcements</a></p>
+  </div>
+</article>

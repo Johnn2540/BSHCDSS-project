@@ -17,7 +17,7 @@ function canonicalPaths(req, res, next) {
   // Express routes are case-insensitive; published slugs use lowercase characters.
   // Consolidate those variants with the same paths used by links and the sitemap.
   const path = req.path.replace(/\/+$/, '').toLowerCase() || '/';
-  if (!PUBLIC_PAGES[path] && !/^\/(activities|gallery)\/[a-z0-9-]+$/.test(path)) return next();
+  if (!PUBLIC_PAGES[path] && !/^\/(activities|gallery|announcements)\/[a-z0-9-]+$/.test(path)) return next();
 
   const queryIndex = req.originalUrl.indexOf('?');
   let query = queryIndex >= 0 ? req.originalUrl.slice(queryIndex) : '';

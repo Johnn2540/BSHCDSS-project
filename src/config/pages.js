@@ -80,6 +80,18 @@ const pageConfigs = [
         help: 'Shown on Home, About and beside the footer partner logos. Opens the contact form for a partnership enquiry. Clear to hide the buttons.',
       },
       {
+        name: 'projectRole', label: 'What BSHCDSS does, for search engines', type: 'textarea', rows: 2, max: 300,
+        default: 'Technical assistance for Component 1 (Teaching Skills to Strengthen Education Delivery) of the World Bank-funded project Building Skills for Human Capital Development in South Sudan.',
+        help: 'One sentence telling search engines and AI assistants how BSHCDSS relates to the wider project. Not shown on the page.',
+      },
+      { name: 'programmeNumber', label: 'World Bank project number', type: 'text', max: 40, default: 'P178654', help: 'Used in search engine data only.' },
+      {
+        name: 'programmeUrl', label: 'World Bank project page', type: 'url',
+        default: 'https://projects.worldbank.org/en/projects-operations/project-detail/P178654',
+        help: 'Links this website to the official project record in search engine data. Clear to remove the link.',
+      },
+      { name: 'programmeFunder', label: 'Project funder', type: 'text', max: 150, default: 'World Bank', help: 'Used in search engine data only.' },
+      {
         name: 'googleSiteVerification', label: 'Google Search Console verification code', type: 'text', max: 200, default: '',
         help: 'Optional. Paste only the content value from the Google HTML verification tag. Domain verification through DNS also works.',
         validate: value => {
@@ -308,6 +320,32 @@ const pageConfigs = [
       },
       { name: 'workHeading', label: 'Areas of work heading', type: 'text', max: 80, default: 'What the project does' },
       { name: 'workLead', label: 'Areas of work introduction', type: 'text', max: 200, default: "The project's main areas of work." },
+      { name: 'faqHeading', label: 'Questions heading', type: 'text', max: 80, default: 'Frequently asked questions' },
+      {
+        name: 'faqs',
+        label: 'Questions and answers',
+        help: 'One per line, written as: question | answer. Leave empty to hide the section.',
+        type: 'lines',
+        rows: 12,
+        max: 8000,
+        validate: (value) => {
+          const incomplete = String(value).split(/\r?\n/).filter((line) => line.trim()).some((line) => {
+            const [question, ...answer] = line.split('|');
+            return !question.trim() || !answer.join('|').trim();
+          });
+          if (incomplete) throw new Error('Write each line as: question | answer.');
+          return true;
+        },
+        default: [
+          'What is BSHCDSS? | BSHCDSS provides technical assistance to strengthen teacher training in South Sudan. It supports Component 1, Teaching Skills to Strengthen Education Delivery, of the project Building Skills for Human Capital Development in South Sudan.',
+          'Who funds the project? | The project is funded by the World Bank under project number P178654. The World Bank Board of Directors approved it on 15 May 2023, and it runs for five years.',
+          'Who is responsible for the project? | The Government of South Sudan implements the project through the Ministry of Finance and Planning, in collaboration with the Ministry of General Education and Instruction (MoGEI) and the Ministry of Higher Education, Science and Technology (MoHEST). BSHCDSS reports to the Project Director of the Project Implementation Unit at MoGEI.',
+          'What will BSHCDSS produce? | A comprehensive teacher training package covering both pre-service training for new teachers and in-service training for teachers already in schools.',
+          'How long does the technical assistance last, and where does it work? | It runs for 24 months across 10 National Teacher Training Institutions (NTTIs) in South Sudan.',
+          'Where can I find the curriculum documents? | Public teacher education documents are in the document library on the Curriculum Design and Development page. Other resources are available to registered tutors in the Tutor Portal.',
+          'How can a tutor get access to the Tutor Portal? | Tutors can send a request from the Request tutor access page. The project team reviews each request before an account is created.',
+        ],
+      },
       { name: 'ctaHeading', label: 'Closing section heading', type: 'text', max: 80, default: 'Find out more' },
       {
         name: 'ctaText',

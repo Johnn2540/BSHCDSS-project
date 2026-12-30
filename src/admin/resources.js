@@ -248,7 +248,7 @@ module.exports = [
     model: 'announcement',
     label: 'Announcements',
     singular: 'announcement',
-    intro: 'Published public announcements appear in the website notification bell and on the home page. "Tutors only" announcements appear on the tutor dashboard.',
+    intro: 'Published public announcements appear in the website notification bell and on the home page, and each has its own web page. "Tutors only" announcements appear on the tutor dashboard.',
     orderBy: [{ publishedAt: 'desc' }],
     listInclude: { author: { select: { name: true } } },
     columns: [

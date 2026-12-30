@@ -134,6 +134,23 @@
   </section>
 {{/if}}
 
+{{!-- ── Questions and answers (hidden when there are none) ───────────────────────── --}}
+{{#if faqs.length}}
+  <section aria-labelledby="faq-heading" class="border-t border-neutral-200">
+    <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
+      <h2 id="faq-heading" class="section-heading">{{either page.faqHeading "Frequently asked questions"}}</h2>
+      <div class="mt-10 grid gap-x-12 gap-y-8 lg:grid-cols-2">
+        {{#each faqs}}
+          <div>
+            <h3 class="text-lg font-semibold leading-snug text-neutral-900">{{label}}</h3>
+            <p class="mt-2 max-w-prose leading-relaxed text-neutral-700">{{value}}</p>
+          </div>
+        {{/each}}
+      </div>
+    </div>
+  </section>
+{{/if}}
+
 {{!-- ── Closing call to action ────────────────────────────────────────────────── --}}
 <section aria-labelledby="cta-heading" class="relative overflow-hidden bg-brand-blue-dark text-white">
   <div class="hero-pattern pointer-events-none absolute inset-0 opacity-[0.07]" aria-hidden="true"></div>

@@ -10,6 +10,9 @@ const pageImages = require('../config/pageImages');
 const { buildDocumentLibrary } = require('../services/documentLibrary');
 const { buildTeamPresentation } = require('../services/team');
 const { setPageSeo } = require('../services/seo');
+const { noticePath } = require('../services/notices');
+const { teamData, videoData, faqData } = require('../services/structuredData');
+const { pairs } = require('../helpers/handlebars');
 
 // Icon shown on each home page activity card, by activity slug.
 const ACTIVITY_ICONS = { 'in-service-training': 'users', cpd: 'growth', lms: 'screen' };
@@ -159,6 +162,7 @@ function noticeCards(items) {
     const teaser = paragraphs[0] || '';
     return {
       ...n,
+      href: noticePath(n),
       isNew: now - new Date(n.publishedAt).getTime() < NEW_NOTICE_MS,
       teaser,
       hasMore: paragraphs.length > 1 || teaser.length > 240,
@@ -195,13 +199,17 @@ async function about(req, res) {
     content.getActivities(),
   ]);
   const focusItems = buildFocusItems(curriculum, activities);
-  setPageSeo(req, res, { path: '/about', page, image: pageImages.about.fallback, imageAlt: pageImages.about.alt });
+  const faqs = pairs(page.faqs).filter((faq) => faq.label && faq.value);
+  setPageSeo(req, res, {
+    path: '/about', page, image: pageImages.about.fallback, imageAlt: pageImages.about.alt, structured: faqData(faqs, 'AboutPage'),
+  });
   res.render('public/about', {
     title: page.title,
     metaDescription: page.summary,
     metaImage: pageImages.about.fallback,
     heroImage: pageImages.about,
     page,
+    faqs,
     focusItems,
     gallerySlides: pageImages.slideshows.landscape,
   });
@@ -209,7 +217,7 @@ async function about(req, res) {
 
 async function team(req, res) {
   const [page, members] = await Promise.all([content.getPage('team'), content.getTeam()]);
-  setPageSeo(req, res, { path: '/team', page });
+  setPageSeo(req, res, { path: '/team', page, structured: teamData(members) });
   res.render('public/team', { title: page.title, metaDescription: page.summary, page, team: buildTeamPresentation(members) });
 }
 
@@ -231,7 +239,8 @@ async function activity(req, res) {
     content.getActivities(), content.getActivityDocuments(item.slug),
   ]);
   const heroImage = coverImage(item.coverImageUrl, item.slug);
-  setPageSeo(req, res, { path: `/activities/${encodeURIComponent(item.slug)}`, page: item, image: heroImage && heroImage.src });
+  const videos = withVideoLinks(item.videos);
+  setPageSeo(req, res, { path: `/activities/${encodeURIComponent(item.slug)}`, page: item, image: heroImage && heroImage.src, structured: videoData(videos) });
   res.render('public/activity', {
     title: item.title,
     metaDescription: item.summary,
@@ -240,22 +249,23 @@ async function activity(req, res) {
     activity: item,
     resourceDocuments,
     albums: albumCards(item.albums),
-    videos: withVideoLinks(item.videos),
+    videos,
     otherActivities: activities.filter((a) => a.slug !== item.slug),
   });
 }
 
 async function gallery(req, res) {
-  const [page, { albums, videos }] = await Promise.all([content.getPage('gallery'), content.getGallery()]);
+  const [page, { albums, videos: rows }] = await Promise.all([content.getPage('gallery'), content.getGallery()]);
+  const videos = withVideoLinks(rows);
   const cards = albumCards(albums);
-  setPageSeo(req, res, { path: '/gallery', page, image: cards[0]?.coverUrl });
+  setPageSeo(req, res, { path: '/gallery', page, image: cards[0]?.coverUrl, structured: videoData(videos) });
   res.render('public/gallery', {
     title: page.title,
     metaDescription: page.summary,
     metaImage: cards[0] && cards[0].coverUrl,
     page,
     albums: cards,
-    videos: withVideoLinks(videos),
+    videos,
   });
 }
 

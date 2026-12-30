@@ -12,6 +12,16 @@ Announcements pagination has self-referencing canonical URLs. The first page use
 
 Vercel previews, development deployments and local development use `noindex`; their robots file allows crawling so search engines can read the exclusion rule, and their sitemap is empty. Only production is indexable. A blanket robots disallow would prevent crawlers from seeing `noindex`, so it is not used to exclude preview pages. Configure the production `APP_URL` with the HTTPS primary domain. The robots and sitemap endpoints run before session and page-content middleware.
 
+## Announcement pages, questions and structured data
+
+Every published public announcement has its own page at `/announcements/<title>-<id>`, listed in the sitemap and described as a `NewsArticle`. Only the id identifies the notice: when a title is edited, the old address redirects permanently to the new one. Tutor-only, draft and scheduled notices return 404. The announcements list and the home page show the first paragraph with a link to the full notice.
+
+The About page has a **Questions and answers** section, editable in **Admin → Page content → About BSHCDSS** (one `question | answer` per line; leave empty to hide it). The same text is published as `FAQPage` data. It makes the project's facts easy for people, search engines and AI assistants to quote; it does not promise a special search result. Keep every answer sourced.
+
+Page-specific data is built in `src/services/structuredData.js`: team members (name, position, institution and photo only, never contact details), videos with a thumbnail, notices and questions. The home page also links the project to its World Bank record (P178654) and explains that BSHCDSS is the Component 1 technical assistance; edit these in **Site settings and contact details**.
+
+No `llms.txt` is published: Google states that special AI files are not needed for its AI search features.
+
 ## Google Search Console setup
 
 1. Open [Google Search Console](https://search.google.com/search-console) with the project's Google account and add the **Domain property** `kubshcdss.com`.

@@ -12,6 +12,7 @@ const tutorSections = require('../config/tutorSections');
 const notifications = require('./notifications');
 const { PUBLIC_PAGES } = require('../config/seo');
 const { latestDate } = require('./seo');
+const { noticePath } = require('./notices');
 
 // On Vercel several function instances run at once and each has its own cache; an admin save
 // only clears the instance that handled it, so others could show old content until expiry.
@@ -119,6 +120,8 @@ async function getSite() {
     country: page.country,
     tagline: page.summary,
     googleSiteVerification: page.googleSiteVerification,
+    role: page.projectRole,
+    programme: { number: page.programmeNumber, url: page.programmeUrl, funder: page.programmeFunder },
     partnership: { buttonLabel: page.partnerButtonLabel },
     contact: {
       address: page.address || [],
@@ -161,6 +164,16 @@ async function getPublicAnnouncements(limit = 3) {
       orderBy: { publishedAt: 'desc' },
       take: limit,
       select: { id: true, title: true, body: true, publishedAt: true },
+    })
+  );
+}
+
+// One public notice by id, or null when it is missing, a draft, tutor-only or scheduled for later.
+async function getPublicAnnouncement(id) {
+  return cached(`announcement:${id}`, () =>
+    prisma.announcement.findFirst({
+      where: { id, ...notifications.publishedWhere(new Date()) },
+      select: { id: true, title: true, body: true, publishedAt: true, updatedAt: true },
     })
   );
 }
@@ -321,12 +334,15 @@ async function getSitemapEntries() {
       prisma.document.findMany({ where: { isPublished: true, audience: 'PUBLIC', portalSection: 'DOCUMENTS' }, select: { id: true, fileName: true, updatedAt: true } }),
       // Provider-independent: sitemap generation never needs to decode video enums.
       prisma.video.findMany({ where: { isPublished: true }, select: { activityId: true, updatedAt: true } }),
-      prisma.announcement.aggregate({ where: notifications.publishedWhere(asOf), _max: { updatedAt: true, publishedAt: true }, _count: { _all: true } }),
+      prisma.announcement.findMany({
+        where: notifications.publishedWhere(asOf), orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+        select: { id: true, title: true, publishedAt: true, updatedAt: true },
+      }),
     ]);
     const pageUpdated = Object.fromEntries(pages.map((p) => [p.slug, p.updatedAt]));
     const albumDates = album => [album.updatedAt, ...album.photos.map(photo => photo.createdAt)];
     const mediaDates = [...albums.flatMap(albumDates), ...videos.map(video => video.updatedAt)];
-    const announcementDate = latestDate(Object.values(announcements._max), asOf);
+    const announcementDate = latestDate(announcements.flatMap(notice => [notice.updatedAt, notice.publishedAt]), asOf);
     const changedContent = {
       home: [...activities.map(activity => activity.updatedAt), ...mediaDates, announcementDate],
       team: [team._max.updatedAt], curriculum: documents.map(document => document.updatedAt),
@@ -335,9 +351,10 @@ async function getSitemapEntries() {
     const modified = (slug, dates = []) => latestDate([pageUpdated.site, pageUpdated[slug], ...dates], asOf);
     return [
       ...Object.entries(PUBLIC_PAGES).map(([loc, { slug }]) => ({ loc, lastmod: modified(slug, changedContent[slug]) })),
-      ...Array.from({ length: Math.max(0, Math.min(9999, Math.ceil(announcements._count._all / notifications.PAGE_SIZE)) - 1) }, (_, index) => ({
+      ...Array.from({ length: Math.max(0, Math.min(9999, Math.ceil(announcements.length / notifications.PAGE_SIZE)) - 1) }, (_, index) => ({
         loc: `/announcements?page=${index + 2}`, lastmod: modified('announcements', [announcementDate]),
       })),
+      ...announcements.map(notice => ({ loc: noticePath(notice), lastmod: latestDate([notice.updatedAt, notice.publishedAt], asOf) })),
       ...activities.map(activity => {
         const sources = curriculumCatalogue.filter(source => (source.activitySlugs || []).includes(activity.slug));
         const resourceDates = documents.filter(document => sources.some(source => source.id === document.id || source.fileName === document.fileName)).map(document => document.updatedAt);
@@ -362,6 +379,7 @@ module.exports = {
   getActivities,
   getHomePage,
   getPublicAnnouncements,
+  getPublicAnnouncement,
   getTeam,
   getDocuments,
   getTutorPortal,

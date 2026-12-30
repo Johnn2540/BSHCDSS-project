@@ -16,6 +16,7 @@ router.get('/', pub.home);
 router.get('/about', pub.about);
 router.get('/team', pub.team);
 router.get('/announcements', notifications.page);
+router.get('/announcements/:slug', notifications.notice);
 router.get('/curriculum', pub.curriculum);
 router.get('/activities/:slug', pub.activity);
 router.get('/gallery', pub.gallery);

@@ -34,7 +34,7 @@ function scriptJson(value) {
   })[character]);
 }
 
-function buildPageSeo({ site, origin, path, page = {}, title, description, image, imageAlt, pageNumber = 1, parent }) {
+function buildPageSeo({ site, origin, path, page = {}, title, description, image, imageAlt, pageNumber = 1, parent, structured, article }) {
   const canonical = origin + path + (pageNumber > 1 ? `?page=${pageNumber}` : '');
   const heading = text(title || page.title || site.fullName);
   let searchTitle = text(page.seoTitle || heading);
@@ -69,18 +69,27 @@ function buildPageSeo({ site, origin, path, page = {}, title, description, image
       ...(site.contact.locality ? { addressLocality: site.contact.locality } : {}),
       ...(/^[A-Z]{2}$/.test(site.contact.countryCode || '') ? { addressCountry: site.contact.countryCode } : {}),
     };
+    if (site.role) organization.disambiguatingDescription = site.role;
+    const programmeUrl = publicUrl(site.programme?.url, origin);
+    if (programmeUrl) organization.memberOf = {
+      '@type': 'Project', name: site.fullName, url: programmeUrl,
+      ...(site.programme.number ? { identifier: site.programme.number } : {}),
+      ...(site.programme.funder ? { funder: { '@type': 'Organization', name: site.programme.funder } } : {}),
+    };
     graph.push(organization, {
       '@type': 'WebSite', '@id': websiteId, url: origin + '/', name: site.shortName,
       alternateName: site.fullName, inLanguage: 'en', publisher: { '@id': organizationId },
     });
   }
+  const extra = structured ? structured({ origin, canonical, webpageId, organizationId, publicUrl, image: imageUrl }) : {};
   const webpage = {
-    '@type': PUBLIC_PAGES[path]?.type || (path.startsWith('/gallery/') ? 'CollectionPage' : 'WebPage'),
+    '@type': extra.type || PUBLIC_PAGES[path]?.type || (path.startsWith('/gallery/') ? 'CollectionPage' : 'WebPage'),
     '@id': webpageId, url: canonical, name: searchTitle, description: summary,
     inLanguage: 'en', isPartOf: { '@id': websiteId }, publisher: { '@id': organizationId },
   };
   if (imageUrl) webpage.primaryImageOfPage = { '@type': 'ImageObject', url: imageUrl, caption: imageDescription };
-  graph.push(webpage);
+  Object.assign(webpage, extra.webpage);
+  graph.push(webpage, ...(extra.nodes || []));
   if (path !== '/') {
     const crumbs = [{ name: 'Home', item: origin + '/' }];
     if (parent) crumbs.push({ name: parent.name, item: origin + parent.path });
@@ -90,11 +99,18 @@ function buildPageSeo({ site, origin, path, page = {}, title, description, image
     graph.push({ '@type': 'BreadcrumbList', '@id': breadcrumbId, itemListElement: crumbs.map((crumb, index) => ({
       '@type': 'ListItem', position: index + 1, ...crumb,
     })) });
+    // Every page names its publisher, so it can be understood without reading the home page.
+    const logo = publicUrl(site.brand?.emblem?.png256 || site.logoUrl, origin);
+    graph.push({
+      '@type': 'Organization', '@id': organizationId, name: site.fullName, alternateName: site.shortName,
+      url: origin + '/', ...(logo ? { logo } : {}),
+    });
   }
   return {
     title: searchTitle, description: summary, canonical, image: imageUrl, imageAlt: imageDescription,
     imageWidth: usesBrandImage && site.brand ? 1200 : null,
     imageHeight: usesBrandImage && site.brand ? 630 : null,
+    article: article || null,
     card: imageUrl ? 'summary_large_image' : 'summary',
     structuredData: scriptJson({ '@context': 'https://schema.org', '@graph': graph }),
   };
