@@ -6,16 +6,17 @@ Visitors can install the public website on Android, iPhone, iPad, Windows, macOS
 
 | Situation | Behaviour |
 |---|---|
-| First visit, browser can install | Card appears after 5 seconds, without taking focus. It waits while a menu, dialog or form field is in use. |
-| Closed or ignored | Returns on a later visit after 1 day, then 7 days, then every 30 days. |
+| First visit, browser can install | Card appears after about 3 seconds (4 on Android without an install signal), without taking focus. It waits while a menu, dialog or form field is in use. |
+| Declined (Not now, X, Escape, or cancelled in the browser's own window) | Returns on a later visit after 1 day, then 7 days, then every 30 days. |
+| Left unanswered | Offered again on the next page. |
 | Any time installing is possible | **Install app** in the footer opens the card. |
 | Installed | The card never opens by itself again in that browser. If the app is removed, the footer link returns in browsers that report it. |
 | Login, password and access-request pages | No automatic card. |
 | Browser storage blocked | No automatic card, because a refusal could not be remembered. The footer link works. |
 
-Chrome, Edge, Samsung Internet and similar browsers open their own confirmation after **Install**. Safari has no install button for websites, so iPhone, iPad and Mac (Safari 17+) visitors see the steps instead. Safari also does not tell a website that it has been added to the Home Screen; **I've added it** records that. Browsers inside other apps (Facebook, Instagram) and browsers that cannot install see nothing.
+Chrome, Edge, Samsung Internet and similar browsers open their own confirmation after **Install**. Safari has no install button for websites, so iPhone, iPad and Mac (Safari 17+) visitors see the steps instead. Safari also does not tell a website that it has been added to the Home Screen; **I've added it** records that. Android browsers that send no install signal, or send it late, also get steps; the card switches to the **Install** button if the signal arrives. Browsers inside other apps (Facebook, Instagram) are told to open the page in a real browser. Desktop browsers that cannot install, such as Firefox, see nothing.
 
-The record is the `bshcdss-install` entry in the browser's local storage: `{ shown, at, installed }`. Clearing browsing data resets it.
+The record is the `bshcdss-install` entry in the browser's local storage: `{ declined, declinedAt, installed }`. Clearing browsing data resets it.
 
 ## Parts
 

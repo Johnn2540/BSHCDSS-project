@@ -1,6 +1,7 @@
 // Installable website: registers the offline helper and offers to install the site.
 //  - The card never opens by itself once the site is installed.
-//  - If it is closed or ignored it returns on a later visit: after 1 day, then 7, then every 30.
+//  - If it is declined it returns on a later visit: after 1 day, then 7, then every 30.
+//  - If it is left unanswered it is offered again on the next page.
 //  - "Install app" in the footer opens it at any time while installing is possible.
 (function () {
   'use strict';
@@ -18,12 +19,14 @@
   var KEY = 'bshcdss-install';
   var DAY = 24 * 60 * 60 * 1000;
   var WAIT_DAYS = [1, 7, 30];
-  var FIRST_DELAY = 5000;
+  var FIRST_DELAY = 2500;
+  var ANDROID_DELAY = 4000; // leaves time for the browser's own install button
   var acceptBtn = card.querySelector('[data-install-accept]');
   var doneBtn = card.querySelector('[data-install-done]');
   var installEvent = null;
   var timer = null;
   var openedFromLink = false;
+  var steps = manualSteps();
 
   // ─── What this browser remembers ───────────────────────────────────────────
   // Returns null when storage is blocked; the card then never opens by itself, as a refusal couldn't be remembered.
@@ -46,11 +49,16 @@
   function due() {
     var saved = read();
     if (!saved || saved.installed) return false;
-    var shown = Number(saved.shown) || 0;
-    if (!shown) return true;
-    var elapsed = Date.now() - (Number(saved.at) || 0);
+    var declined = Number(saved.declined) || 0;
+    if (!declined) return true;
+    var elapsed = Date.now() - (Number(saved.declinedAt) || 0);
     // A negative gap means the device clock was changed; don't let that silence the card for years.
-    return elapsed < 0 || elapsed >= WAIT_DAYS[Math.min(shown, WAIT_DAYS.length) - 1] * DAY;
+    return elapsed < 0 || elapsed >= WAIT_DAYS[Math.min(declined, WAIT_DAYS.length) - 1] * DAY;
+  }
+
+  function decline() {
+    save({ declined: (Number((read() || {}).declined) || 0) + 1, declinedAt: Date.now() });
+    close();
   }
 
   // ─── Where we are running ──────────────────────────────────────────────────
@@ -58,15 +66,16 @@
     return navigator.standalone === true ||
       window.matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)').matches;
   }
-  // Safari can't be asked to install: visitors add the site themselves, so they get the steps instead.
+  // Which written steps fit this browser, for when it gives us no install button. Safari never does, and
+  // several Android browsers don't either (or only late, on a slow connection).
   function manualSteps() {
     var ua = navigator.userAgent;
-    var touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1; // iPads describe themselves as Macs
-    if (/iPhone|iPad|iPod/.test(ua) || touchMac) {
-      // Browsers built into other apps (Facebook, Instagram...) can't add to the Home Screen.
-      var realBrowser = /Safari\//.test(ua) && /Version\/|CriOS|FxiOS|EdgiOS/.test(ua) && !/FBA[NV]|Instagram|Line\/|GSA\//.test(ua);
-      return realBrowser ? 'ios' : null;
-    }
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); // iPads describe themselves as Macs
+    var android = /Android/.test(ua);
+    // Browsers built into other apps (Facebook, Instagram...) can't install anything.
+    if ((ios || android) && /FBA[NV]|FB_IAB|Instagram|Line\/|GSA\/|; wv\)/.test(ua)) return 'inapp';
+    if (ios) return /Safari\//.test(ua) ? 'ios' : 'inapp';
+    if (android) return 'android';
     var macSafari = /Macintosh/.test(ua) && /Version\/(\d+)[\d.]* Safari\//.exec(ua);
     return macSafari && Number(macSafari[1]) >= 17 ? 'mac' : null; // Add to Dock arrived in Safari 17
   }
@@ -78,6 +87,15 @@
       Boolean(document.querySelector('dialog[open], .drawer.is-open')) ||
       Boolean(document.fullscreenElement) ||
       Boolean(active && active.matches('input, textarea, select, iframe, video'));
+  }
+  // The one-tap button when the browser provides it, otherwise the written steps.
+  function showOptions() {
+    acceptBtn.hidden = !installEvent;
+    doneBtn.hidden = Boolean(installEvent) || !steps || steps === 'inapp';
+    card.querySelectorAll('[data-install-steps]').forEach(function (list) {
+      list.hidden = Boolean(installEvent) || list.getAttribute('data-install-steps') !== steps;
+    });
+    link.hidden = !installEvent && !steps;
   }
   function open(fromLink) {
     window.clearTimeout(timer);
@@ -91,17 +109,17 @@
     card.hidden = true;
     if (hadFocus && openedFromLink && !link.hidden) link.focus({ preventScroll: true });
   }
-  function offer() {
-    link.hidden = false;
+  function offer(wait) {
+    showOptions();
     // Never interrupt someone signing in or asking for an account.
     if (/^\/(login|forgot-password|reset-password|request-tutor-access)(\/|$)/.test(window.location.pathname)) return;
     window.clearTimeout(timer);
     timer = window.setTimeout(function attempt() {
       if (!card.hidden || !due()) return;
       if (busy()) { timer = window.setTimeout(attempt, 3000); return; }
-      // Counted when shown, so moving to another page without answering doesn't bring it straight back.
-      if (save({ shown: (Number((read() || {}).shown) || 0) + 1, at: Date.now() })) open(false);
-    }, FIRST_DELAY);
+      // Only open if an answer can be remembered.
+      if (save({})) open(false);
+    }, wait);
   }
   function installed() {
     window.clearTimeout(timer);
@@ -113,10 +131,10 @@
 
   link.addEventListener('click', function () { open(true); });
   card.querySelectorAll('[data-install-dismiss]').forEach(function (button) {
-    button.addEventListener('click', close);
+    button.addEventListener('click', decline);
   });
   card.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') { event.stopPropagation(); close(); }
+    if (event.key === 'Escape') { event.stopPropagation(); decline(); }
   });
   doneBtn.addEventListener('click', installed);
 
@@ -125,9 +143,10 @@
     if (!event) return;
     installEvent = null; // each event can be used once; the browser sends another if it is declined
     close();
-    link.hidden = true;
+    showOptions();
     Promise.resolve(event.prompt()).then(function () { return event.userChoice; }).then(function (choice) {
       if (choice && choice.outcome === 'accepted') installed();
+      else decline();
     }).catch(function () {});
   });
 
@@ -137,15 +156,9 @@
   window.addEventListener('beforeinstallprompt', function (event) {
     event.preventDefault();
     installEvent = event;
-    acceptBtn.hidden = false;
-    offer();
+    offer(FIRST_DELAY);
   });
   window.addEventListener('appinstalled', installed);
 
-  var steps = manualSteps();
-  if (steps && !(read() || {}).installed) {
-    card.querySelector('[data-install-steps="' + steps + '"]').hidden = false;
-    doneBtn.hidden = false;
-    offer();
-  }
+  if (steps && !(read() || {}).installed) offer(steps === 'android' ? ANDROID_DELAY : FIRST_DELAY);
 })();

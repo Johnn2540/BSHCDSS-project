@@ -9,6 +9,7 @@ const { createFixture } = require('./fixtures/publicNotifications');
 const ARTIFACTS = path.join(__dirname, '../.artifacts');
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const INSTAGRAM = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 300.0';
+const ANDROID = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36';
 const MAC_SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
 const DAY = 86400000;
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -51,6 +52,7 @@ const view = () => evaluate(() => {
   const shown = (selector) => Boolean(document.querySelector(selector).getClientRects().length);
   return {
     open: shown('[data-install-card]'), link: shown('[data-install-open]'), install: shown('[data-install-accept]'), done: shown('[data-install-done]'),
+    android: shown('[data-install-steps="android"]'), inapp: shown('[data-install-steps="inapp"]'),
     ios: shown('[data-install-steps="ios"]'), mac: shown('[data-install-steps="mac"]'),
     inside: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight,
     overflow: document.documentElement.scrollWidth > innerWidth + 1, focusInside: card.contains(document.activeElement),
@@ -98,14 +100,14 @@ async function main() {
   });
   await send('Page.enable'); await send('Runtime.enable');
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
-  // Shorten only the card's own 5 s and 3 s waits; ignore Chrome's real event so each case is controlled.
+  // Shorten only the card's own waits; ignore Chrome's real event so each case is controlled.
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `
     window.__errors = [];
     addEventListener('error', (e) => { if (e.message) __errors.push(e.message); });
     addEventListener('unhandledrejection', (e) => __errors.push(String(e.reason)));
     addEventListener('beforeinstallprompt', (e) => { if (e.isTrusted) { e.preventDefault(); e.stopImmediatePropagation(); } });
     const realTimeout = setTimeout;
-    window.setTimeout = (fn, ms, ...rest) => realTimeout(fn, ms === 5000 || ms === 3000 ? 60 : ms, ...rest);` });
+    window.setTimeout = (fn, ms, ...rest) => realTimeout(fn, [2500, 3000, 4000].includes(ms) ? 60 : ms, ...rest);` });
 
   // Chrome's own verdict on the manifest, icons and page
   await size(1280); await go();
@@ -131,6 +133,10 @@ async function main() {
   }
   console.log('PASS card fits at 320, 390, 768 and 1440 px without taking focus');
 
+  await go('/about'); await offerInstall('dismissed'); await waitOpen();
+  await setSaved({ shown: 1, at: Date.now() }); await go(); await offerInstall('dismissed'); await waitOpen();
+  console.log('PASS left unanswered: offered again on the next page (also for records from the first release)');
+
   await click('[data-install-dismiss]');
   assert.equal((await view()).open, false);
   await go('/about'); await offerInstall('dismissed'); await staysClosed('not repeated in the same visit');
@@ -142,15 +148,15 @@ async function main() {
   state = await view();
   assert.equal(state.open, false);
   assert(await evaluate(() => document.activeElement.hasAttribute('data-install-open')), 'focus returns to the link');
-  for (const [shown, days] of [[1, 1], [2, 7], [3, 30], [9, 30]]) {
-    await setSaved({ shown, at: Date.now() - days * DAY + 60000 }); await go(); await offerInstall('dismissed'); await staysClosed(`${shown}: too early`);
-    await setSaved({ shown, at: Date.now() - days * DAY - 1000 }); await go(); await offerInstall('dismissed'); await waitOpen();
+  for (const [declined, days] of [[1, 1], [2, 7], [3, 30], [9, 30]]) {
+    await setSaved({ declined, declinedAt: Date.now() - days * DAY + 60000 }); await go(); await offerInstall('dismissed'); await staysClosed(`${declined}: too early`);
+    await setSaved({ declined, declinedAt: Date.now() - days * DAY - 1000 }); await go(); await offerInstall('dismissed'); await waitOpen();
   }
   console.log('PASS declined: quiet for 1, 7 then 30 days, returns afterwards, footer link always works');
 
   await click('[data-install-accept]'); await delay(50);
   state = await view();
-  assert(state.prompted === 1 && !state.saved.installed && !state.open, 'declining the browser prompt is not an install');
+  assert(state.prompted === 1 && state.saved.declined === 10 && !state.saved.installed && !state.open, 'declining the browser prompt is not an install');
   await offerInstall('accepted'); await click('[data-install-open]'); await click('[data-install-accept]');
   await until(async () => (await view()).saved.installed === true, 'install remembered');
   assert.equal((await view()).link, false);
@@ -167,16 +173,21 @@ async function main() {
   await click('[data-drawer-close]'); await waitOpen();
   console.log('PASS waits for open menus');
 
-  for (const [name, userAgent, kind, width] of [['iphone', IPHONE, 'ios', 390], ['mac', MAC_SAFARI, 'mac', 1280], ['instagram', INSTAGRAM, null, 390]]) {
+  for (const [name, userAgent, kind, width] of [['iphone', IPHONE, 'ios', 390], ['mac', MAC_SAFARI, 'mac', 1280], ['android', ANDROID, 'android', 360], ['instagram', INSTAGRAM, 'inapp', 320]]) {
     await size(width); await send('Emulation.setUserAgentOverride', { userAgent });
     await evaluate(() => localStorage.clear()); await go();
-    if (!kind) { await staysClosed('in-app browser'); assert.equal((await view()).link, false); continue; }
     await waitOpen(); await shot(name); state = await view();
-    assert(state[kind] && state.done && !state.install && state.inside && !state.overflow, name + ' steps');
+    assert(state[kind] && state.link && state.done === (kind !== 'inapp') && !state.install && state.inside && !state.overflow, name + ' steps');
+    if (kind === 'inapp') continue;
+    if (kind === 'android') {
+      await offerInstall('dismissed'); state = await view();
+      assert(state.open && state.install && !state.android && !state.done, 'a late install signal switches to the button');
+      await go(); await waitOpen();
+    }
     await click('[data-install-done]'); await go(); await staysClosed(name + ' already added');
   }
   await send('Emulation.setUserAgentOverride', { userAgent: '' });
-  console.log('PASS iPhone and Mac Safari steps; in-app browsers left alone');
+  console.log('PASS iPhone, Android and Mac Safari steps; late Android signal; in-app browsers sent to a real browser');
 
   const blocked = await send('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(window,'localStorage',{get(){throw new DOMException('blocked','SecurityError')}})" });
   await go(); await offerInstall('dismissed'); await delay(350);
