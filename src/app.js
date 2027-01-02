@@ -12,6 +12,7 @@ const { loadUser } = require('./middleware/auth');
 const siteLocals = require('./middleware/siteLocals');
 const notifications = require('./controllers/notificationsController');
 const seoController = require('./controllers/seoController');
+const pwaController = require('./controllers/pwaController');
 const seoMiddleware = require('./middleware/seo');
 const { notFound, errorHandler } = require('./middleware/errorHandlers');
 
@@ -63,6 +64,9 @@ app.get('/api/public/notifications', notifications.feed);
 // Crawlers don't need sessions, notification queries or page rendering.
 app.get('/robots.txt', seoController.robots);
 app.get('/sitemap.xml', seoController.sitemap);
+// Installable web app (see docs/pwa.md)
+app.get('/manifest.webmanifest', pwaController.manifest);
+app.get('/offline', pwaController.offline);
 
 // Body parsing
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000000">
+  <title>You are offline | {{site.shortName}}</title>
+  {{!-- Styles are inline because this page is shown when nothing else can be loaded. --}}
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; font-family: ui-sans-serif, system-ui, sans-serif; line-height: 1.6; color: #171717; background: #fff; }
+    .stripe { display: flex; height: 4px; }
+    .stripe span { flex: 1; }
+    .stripe span:first-child { flex: 6; }
+    main { margin: auto; max-width: 30rem; padding: 2.5rem 1.5rem; text-align: center; }
+    h1 { margin: 1.5rem 0 0.5rem; font-size: 1.5rem; line-height: 1.25; color: #0F47AF; }
+    p { margin: 0; color: #404040; }
+    a { display: inline-block; margin-top: 1.75rem; padding: 0.75rem 1.75rem; border-radius: 0.25rem; font-weight: 600; color: #fff; background: #0F47AF; text-decoration: none; }
+    a:hover { background: #0A2F75; }
+    a:focus-visible { outline: 2px solid #0F47AF; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <div class="stripe" aria-hidden="true"><span style="background:#078930"></span><span style="background:#DA121A"></span><span style="background:#FCDD09"></span></div>
+  <main>
+    <img src="/images/brand/app-icon-192.png" alt="{{site.shortName}}" width="96" height="96">
+    <h1>You are offline</h1>
+    <p>This page could not be loaded. Check your internet connection, then try again.</p>
+    {{!-- An empty address reloads the page the visitor asked for. --}}
+    <a href="">Try again</a>
+  </main>
+</body>
+</html>

@@ -62,6 +62,7 @@ const helpers = require('../../src/helpers/handlebars');
 const security = require('../../src/middleware/security');
 const content = require('../../src/services/content');
 const notifications = require('../../src/controllers/notificationsController');
+const pwaController = require('../../src/controllers/pwaController');
 const publicController = require('../../src/controllers/publicController');
 
 function createFixture() {
@@ -73,6 +74,8 @@ function createFixture() {
   app.use(seoMiddleware.indexingRules, seoMiddleware.canonicalPaths);
   app.use(express.static(path.join(__dirname, '../../public')));
   app.get('/api/public/notifications', notifications.feed);
+  app.get('/manifest.webmanifest', pwaController.manifest);
+  app.get('/offline', pwaController.offline);
   app.use(require('../../src/middleware/siteLocals'));
   app.get('/', publicController.home);
   app.get('/about', publicController.about);

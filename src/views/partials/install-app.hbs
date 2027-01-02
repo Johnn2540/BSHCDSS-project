@@ -1,0 +1,37 @@
+{{!-- "Install the app" card. Hidden until public/js/pwa.js finds that this browser can install the site;
+     one block of text is then shown to match the browser. Not modal: the page stays usable behind it. --}}
+<section class="install-card" aria-labelledby="install-title" data-install-card tabindex="-1" hidden>
+  <div class="flex h-1" aria-hidden="true">
+    <span class="flex-[6] bg-brand-green"></span><span class="flex-1 bg-brand-red"></span><span class="flex-1 bg-brand-yellow"></span>
+  </div>
+  <div class="p-5">
+    <div class="flex items-start gap-4">
+      <img src="{{#if site.brand}}{{site.brand.emblem.webp128}}{{else}}{{site.logoUrl}}{{/if}}" alt="" width="52" height="52" loading="lazy" class="h-13 w-13 shrink-0 object-contain">
+      <div class="min-w-0 flex-1">
+        <h2 id="install-title" class="text-base font-bold leading-snug text-neutral-900">Install the {{site.shortName}} app</h2>
+        <p class="mt-1 text-sm leading-relaxed text-neutral-700">Open the website in one tap from your own device. It is free and takes up very little space.</p>
+      </div>
+      <button type="button" class="install-close" data-install-dismiss aria-label="Close">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <ol class="install-steps" data-install-steps="ios" hidden>
+      <li>Tap the <strong>Share</strong> button
+        <svg class="inline h-5 w-5 align-text-bottom text-brand-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M8 11H5v10h14V11h-3"/></svg>
+        in your browser. If you don't see it, tap the <strong>&#8943;</strong> menu first.</li>
+      <li>Choose <strong>Add to Home Screen</strong>.</li>
+      <li>Tap <strong>Add</strong>.</li>
+    </ol>
+    <ol class="install-steps" data-install-steps="mac" hidden>
+      <li>In the menu bar at the top of the screen, open <strong>File</strong>.</li>
+      <li>Choose <strong>Add to Dock</strong>, then <strong>Add</strong>.</li>
+    </ol>
+
+    <div class="mt-4 flex flex-wrap items-center justify-end gap-3">
+      <button type="button" class="install-later" data-install-dismiss>Not now</button>
+      <button type="button" class="btn btn-primary" data-install-accept hidden>Install</button>
+      <button type="button" class="btn btn-primary" data-install-done hidden>I've added it</button>
+    </div>
+  </div>
+</section>
