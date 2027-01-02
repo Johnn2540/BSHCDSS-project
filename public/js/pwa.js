@@ -1,5 +1,6 @@
 // Installable website: registers the offline helper and offers to install the site.
 //  - The card never opens by itself once the site is installed.
+//  - If the app is removed from the device, the card is offered again as if for the first time.
 //  - If it is declined it returns on a later visit: after 1 day, then 7, then every 30.
 //  - If it is left unanswered it is offered again on the next page.
 //  - "Install app" in the footer opens it at any time while installing is possible.
@@ -21,6 +22,7 @@
   var WAIT_DAYS = [1, 7, 30];
   var FIRST_DELAY = 2500;
   var ANDROID_DELAY = 4000; // leaves time for the browser's own install button
+  var INSTALL_SETTLE = 2 * 60 * 1000; // Android can take a moment to finish installing
   var acceptBtn = card.querySelector('[data-install-accept]');
   var doneBtn = card.querySelector('[data-install-done]');
   var installEvent = null;
@@ -121,9 +123,21 @@
       if (save({})) open(false);
     }, wait);
   }
+  function rememberInstalled(byHand) {
+    save({ installed: true, installedAt: Date.now(), byHand: byHand });
+  }
+  // The install signal is only sent while the app is not on the device, so getting it after an install means
+  // the app was removed: start afresh. Safari gives no such signal, hence the lasting footer link there.
+  function forgetIfRemoved() {
+    var saved = read();
+    if (!saved || !saved.installed) return;
+    var elapsed = Date.now() - (Number(saved.installedAt) || 0);
+    if (elapsed >= 0 && elapsed < INSTALL_SETTLE) return;
+    save({ installed: false, installedAt: 0, byHand: false, declined: 0, declinedAt: 0 });
+  }
   function installed() {
     window.clearTimeout(timer);
-    save({ installed: true });
+    rememberInstalled(false);
     installEvent = null;
     close();
     link.hidden = true;
@@ -136,7 +150,11 @@
   card.addEventListener('keydown', function (event) {
     if (event.key === 'Escape') { event.stopPropagation(); decline(); }
   });
-  doneBtn.addEventListener('click', installed);
+  doneBtn.addEventListener('click', function () {
+    window.clearTimeout(timer);
+    rememberInstalled(true);
+    close();
+  });
 
   acceptBtn.addEventListener('click', function () {
     var event = installEvent;
@@ -150,15 +168,20 @@
     }).catch(function () {});
   });
 
-  if (runningAsApp()) { save({ installed: true }); return; }
+  if (runningAsApp()) {
+    if (!(read() || {}).installed) rememberInstalled(false);
+    return;
+  }
 
   // Chrome, Edge, Samsung Internet and others: sent only while the site is not installed.
   window.addEventListener('beforeinstallprompt', function (event) {
     event.preventDefault();
     installEvent = event;
+    forgetIfRemoved();
     offer(FIRST_DELAY);
   });
   window.addEventListener('appinstalled', installed);
 
-  if (steps && !(read() || {}).installed) offer(steps === 'android' ? ANDROID_DELAY : FIRST_DELAY);
+  var saved = read() || {};
+  if (steps && (!saved.installed || saved.byHand)) offer(steps === 'android' ? ANDROID_DELAY : FIRST_DELAY);
 })();

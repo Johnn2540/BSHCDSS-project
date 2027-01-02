@@ -162,7 +162,14 @@ async function main() {
   assert.equal((await view()).link, false);
   await go('/about'); await staysClosed('installed');
   await offerInstall('accepted'); await staysClosed('installed: never opens by itself again');
-  assert.equal((await view()).link, true, 'removed from the device: footer link can reinstall');
+  await setSaved({ installed: true, installedAt: Date.now() - 180000, declined: 3, declinedAt: Date.now() });
+  await go(); await staysClosed('still installed: no signal, no card');
+  await offerInstall('dismissed'); await waitOpen();
+  assert.equal((await view()).saved.installed, false, 'removed from the device: offered again');
+  await click('[data-install-dismiss]');
+  assert.equal((await view()).saved.declined, 1, 'waiting periods start afresh');
+  await setSaved({ installed: true }); await go(); await offerInstall('dismissed'); await waitOpen();
+  console.log('PASS removed app: offered again on the next visit, including older records');
   await evaluate(() => localStorage.clear()); await go();
   await evaluate(() => window.dispatchEvent(new Event('appinstalled')));
   assert.equal((await view()).saved.installed, true, 'installed from the browser menu');
@@ -185,6 +192,7 @@ async function main() {
       await go(); await waitOpen();
     }
     await click('[data-install-done]'); await go(); await staysClosed(name + ' already added');
+    assert.equal((await view()).link, true, name + ': footer link stays for reinstalling');
   }
   await send('Emulation.setUserAgentOverride', { userAgent: '' });
   console.log('PASS iPhone, Android and Mac Safari steps; late Android signal; in-app browsers sent to a real browser');
